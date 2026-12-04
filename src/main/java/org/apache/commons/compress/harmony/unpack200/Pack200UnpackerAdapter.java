@@ -19,13 +19,21 @@ package org.apache.commons.compress.harmony.unpack200;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.jar.JarOutputStream;
 
 import org.apache.commons.compress.harmony.pack200.Pack200Adapter;
 import org.apache.commons.compress.harmony.pack200.Pack200Exception;
 import org.apache.commons.compress.java.util.jar.Pack200.Unpacker;
+import org.apache.commons.compress.utils.BoundedInputStream;
 
 /**
  * This class provides the binding between the standard Pack200 interface and the internal interface for (un)packing. As
@@ -33,6 +41,69 @@ import org.apache.commons.compress.java.util.jar.Pack200.Unpacker;
  * not necessary to use the internal libraries for unpacking.
  */
 public class Pack200UnpackerAdapter extends Pack200Adapter implements Unpacker {
+
+    static BoundedInputStream newBoundedInputStream(final File file) throws IOException {
+        return newBoundedInputStream(file.toPath());
+    }
+
+    private static BoundedInputStream newBoundedInputStream(final FileInputStream fileInputStream) throws IOException {
+        final String path = readPathString(fileInputStream);
+        if (path == null) {
+            return newUnboundedInputStream(fileInputStream);
+        }
+        return newBoundedInputStream(path);
+    }
+
+    static BoundedInputStream newBoundedInputStream(final InputStream inputStream) throws IOException {
+        if (inputStream instanceof BoundedInputStream) {
+            return (BoundedInputStream) inputStream;
+        }
+        if (inputStream instanceof FilterInputStream) {
+            final InputStream unwrapped = unwrap((FilterInputStream) inputStream);
+            return unwrapped == null ? newUnboundedInputStream(inputStream) : newBoundedInputStream(unwrapped);
+        }
+        if (inputStream instanceof FileInputStream) {
+            return newBoundedInputStream((FileInputStream) inputStream);
+        }
+        return newUnboundedInputStream(inputStream);
+    }
+
+    static BoundedInputStream newBoundedInputStream(final Path path) throws IOException {
+        return new BoundedInputStream(new BufferedInputStream(Files.newInputStream(path)), Files.size(path));
+    }
+
+    static BoundedInputStream newBoundedInputStream(final String first, final String... more) throws IOException {
+        return newBoundedInputStream(Paths.get(first, more));
+    }
+
+    static BoundedInputStream newBoundedInputStream(final URL url) throws IOException, URISyntaxException {
+        return newBoundedInputStream(Paths.get(url.toURI()));
+    }
+
+    private static BoundedInputStream newUnboundedInputStream(final InputStream inputStream) {
+        return new BoundedInputStream(inputStream, Long.MAX_VALUE);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T readField(final Object object, final Class<?> declaringClass, final String fieldName) {
+        try {
+            final Field field = declaringClass.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return (T) field.get(object);
+        } catch (final ReflectiveOperationException | RuntimeException e) {
+            // Java 16+ refuses access to java.io internals; callers fall back to an unbounded stream.
+            return null;
+        }
+    }
+
+    static String readPathString(final FileInputStream fis) {
+        return readField(fis, FileInputStream.class, "path");
+    }
+
+    static InputStream unwrap(final FilterInputStream filterInputStream) {
+        return readField(filterInputStream, FilterInputStream.class, "in");
+    }
+
     /*
      * (non-Javadoc)
      *
@@ -65,9 +136,10 @@ public class Pack200UnpackerAdapter extends Pack200Adapter implements Unpacker {
         if (file == null || out == null) {
             throw new IllegalArgumentException("Must specify both input and output streams");
         }
-        final int size = (int) file.length();
-        final int bufferSize = (size > 0 && size < DEFAULT_BUFFER_SIZE ? size : DEFAULT_BUFFER_SIZE);
-        final InputStream in = new BufferedInputStream(new FileInputStream(file), bufferSize);
-        unpack(in, out);
+        final long size = file.length();
+        final int bufferSize = (size > 0 && size < DEFAULT_BUFFER_SIZE ? (int) size : DEFAULT_BUFFER_SIZE);
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file), bufferSize)) {
+            unpack(new BoundedInputStream(in, size), out);
+        }
     }
 }

@@ -25,12 +25,15 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
 import java.util.jar.JarOutputStream;
 import java.util.zip.GZIPInputStream;
 
 import org.apache.commons.compress.harmony.pack200.Pack200Exception;
+import org.apache.commons.compress.utils.BoundedInputStream;
 
 /**
  * Archive is the main entry point to unpack200. An archive is constructed with either two file names, a pack file and
@@ -39,7 +42,9 @@ import org.apache.commons.compress.harmony.pack200.Pack200Exception;
  */
 public class Archive {
 
-    private InputStream inputStream;
+    private BoundedInputStream inputStream;
+
+    private final InputStream ownedInputStream;
 
     private final JarOutputStream outputStream;
 
@@ -69,7 +74,9 @@ public class Archive {
     public Archive(final String inputFile, final String outputFile) throws FileNotFoundException, IOException {
         this.inputFileName = inputFile;
         this.outputFileName = outputFile;
-        inputStream = new FileInputStream(inputFile);
+        final long inputSize = Files.size(Paths.get(inputFile));
+        ownedInputStream = new FileInputStream(inputFile);
+        inputStream = new BoundedInputStream(new BufferedInputStream(ownedInputStream), inputSize);
         outputStream = new JarOutputStream(new BufferedOutputStream(new FileOutputStream(outputFile)));
     }
 
@@ -82,8 +89,9 @@ public class Archive {
      * @throws IOException TODO
      */
     public Archive(final InputStream inputStream, final JarOutputStream outputStream) throws IOException {
-        this.inputStream = inputStream;
+        this.inputStream = Pack200UnpackerAdapter.newBoundedInputStream(inputStream);
         this.outputStream = outputStream;
+        this.ownedInputStream = null;
     }
 
     /**
@@ -96,7 +104,7 @@ public class Archive {
         outputStream.setComment("PACK200");
         try {
             if (!inputStream.markSupported()) {
-                inputStream = new BufferedInputStream(inputStream);
+                inputStream = new BoundedInputStream(new BufferedInputStream(inputStream), Long.MAX_VALUE);
                 if (!inputStream.markSupported()) {
                     throw new IllegalStateException();
                 }
@@ -104,7 +112,7 @@ public class Archive {
             inputStream.mark(2);
             if (((inputStream.read() & 0xFF) | (inputStream.read() & 0xFF) << 8) == GZIPInputStream.GZIP_MAGIC) {
                 inputStream.reset();
-                inputStream = new BufferedInputStream(new GZIPInputStream(inputStream));
+                inputStream = new BoundedInputStream(new BufferedInputStream(new GZIPInputStream(inputStream)), Long.MAX_VALUE);
             } else {
                 inputStream.reset();
             }
@@ -155,16 +163,14 @@ public class Archive {
                     }
                     segment.unpack(inputStream, outputStream);
                     outputStream.flush();
-
-                    if (inputStream instanceof FileInputStream) {
-                        inputFileName = ((FileInputStream) inputStream).getFD().toString();
-                    }
                 }
             }
         } finally {
-            try {
-                inputStream.close();
-            } catch (final Exception e) {
+            if (ownedInputStream != null) {
+                try {
+                    ownedInputStream.close();
+                } catch (final Exception e) {
+                }
             }
             try {
                 outputStream.close();

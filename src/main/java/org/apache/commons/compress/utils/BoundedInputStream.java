@@ -27,7 +27,9 @@ import java.io.InputStream;
  */
 public class BoundedInputStream extends InputStream {
     private final InputStream in;
+    private final long maxLength;
     private long bytesRemaining;
+    private long markedBytesRemaining;
 
     /**
      * Creates the stream that will at most read the given amount of
@@ -37,7 +39,9 @@ public class BoundedInputStream extends InputStream {
      */
     public BoundedInputStream(final InputStream in, final long size) {
         this.in = in;
+        this.maxLength = size;
         bytesRemaining = size;
+        markedBytesRemaining = size;
     }
 
     @Override
@@ -92,5 +96,50 @@ public class BoundedInputStream extends InputStream {
      */
     public long getBytesRemaining() {
         return bytesRemaining;
+    }
+
+    /**
+     * Gets the number of bytes read or skipped so far.
+     *
+     * @return the number of bytes read or skipped so far
+     * @since 1.21.1
+     */
+    public long getCount() {
+        return maxLength - bytesRemaining;
+    }
+
+    /**
+     * Gets the maximum number of bytes this stream reads.
+     *
+     * @return the maximum number of bytes this stream reads
+     * @since 1.21.1
+     */
+    public long getMaxLength() {
+        return maxLength;
+    }
+
+    @Override
+    public int available() throws IOException {
+        if (bytesRemaining <= 0) {
+            return 0;
+        }
+        return (int) Math.min(in.available(), bytesRemaining);
+    }
+
+    @Override
+    public boolean markSupported() {
+        return in.markSupported();
+    }
+
+    @Override
+    public synchronized void mark(final int readlimit) {
+        in.mark(readlimit);
+        markedBytesRemaining = bytesRemaining;
+    }
+
+    @Override
+    public synchronized void reset() throws IOException {
+        in.reset();
+        bytesRemaining = markedBytesRemaining;
     }
 }
