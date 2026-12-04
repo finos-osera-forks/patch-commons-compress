@@ -116,6 +116,7 @@ public class ArchiveTest extends TestCase {
         JarOutputStream out2 = new JarOutputStream(new FileOutputStream(file2));
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(in2, out2);
         archive.unpack();
+        out2.close();
         JarFile jarFile = new JarFile(file2);
 
         File compareFile = new File(Archive.class.getResource(
@@ -161,6 +162,7 @@ public class ArchiveTest extends TestCase {
         JarOutputStream out2 = new JarOutputStream(new FileOutputStream(file2));
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(in2, out2);
         archive.unpack();
+        out2.close();
         JarFile jarFile = new JarFile(file2);
 
         File compareFile = new File(Archive.class.getResource(
@@ -191,6 +193,7 @@ public class ArchiveTest extends TestCase {
         JarOutputStream out2 = new JarOutputStream(new FileOutputStream(file2));
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(in2, out2);
         archive.unpack();
+        out2.close();
         JarFile jarFile = new JarFile(file2);
         JarFile jarFile2 = new JarFile(new File(Archive.class.getResource(
                 "/pack200/jndiUnpacked.jar").toURI()));
@@ -220,6 +223,7 @@ public class ArchiveTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         archive.unpack();
+        out2.close();
         JarFile jarFile = new JarFile(file2);
         JarFile jarFile2 = new JarFile(new File(Archive.class.getResource(
                 "/pack200/annotationsUnpacked.jar").toURI()));
@@ -249,6 +253,7 @@ public class ArchiveTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         archive.unpack();
+        out2.close();
 
         // TODO: This isn't quite right - to fix
         JarFile jarFile = new JarFile(file2);
@@ -268,6 +273,7 @@ public class ArchiveTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 i, jout);
         archive.unpack();
+        jout.close();
         JarFile jarFile = new JarFile(file);
         JarFile jarFile2 = new JarFile(new File(Archive.class.getResource(
                 "/pack200/annotationsRI.jar")

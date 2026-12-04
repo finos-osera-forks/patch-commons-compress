@@ -73,6 +73,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         File compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpacked.jar").toURI());
@@ -113,6 +114,7 @@ public class PackingOptionsTest extends TestCase {
         out2 = new JarOutputStream(new FileOutputStream(file2));
         u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(in2, out2);
         u2archive.unpack();
+        out2.close();
 
         compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpacked.jar").toURI());
@@ -190,6 +192,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         File compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpacked.jar").toURI());
@@ -231,6 +234,7 @@ public class PackingOptionsTest extends TestCase {
         out2 = new JarOutputStream(new FileOutputStream(file2));
         u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(in2, out2);
         u2archive.unpack();
+        out2.close();
 
         compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpacked.jar").toURI());
@@ -371,6 +375,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         File compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpackedNoDebug.jar")
@@ -446,6 +451,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         File compareFile = new File(Archive.class.getResource(
                 "/pack200/sqlUnpacked.jar").toURI());
@@ -462,6 +468,7 @@ public class PackingOptionsTest extends TestCase {
         JarOutputStream out3 = new JarOutputStream(new FileOutputStream(file4));
         u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(in3, out3);
         u2archive.unpack();
+        out3.close();
         jarFile = new JarFile(file4);
         jarFile2 = new JarFile(compareFile);
         compareJarEntries(jarFile, jarFile2);
@@ -492,6 +499,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         // compare with original
         File compareFile = new File(Archive.class.getResource(
@@ -531,6 +539,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         // compare with original
         File compareFile = new File(Archive.class.getResource(
@@ -591,6 +600,7 @@ public class PackingOptionsTest extends TestCase {
         org.apache.commons.compress.harmony.unpack200.Archive u2archive = new org.apache.commons.compress.harmony.unpack200.Archive(
                 in2, out2);
         u2archive.unpack();
+        out2.close();
 
         // compare with original
         File compareFile = new File(Archive.class.getResource(

@@ -62,6 +62,8 @@ public class Archive {
 
     private String outputFileName;
 
+    private final boolean closeStreams;
+
     /**
      * Creates an Archive with the given input and output file names.
      *
@@ -78,6 +80,7 @@ public class Archive {
         ownedInputStream = new FileInputStream(inputFile);
         inputStream = new BoundedInputStream(new BufferedInputStream(ownedInputStream), inputSize);
         outputStream = new JarOutputStream(new BufferedOutputStream(new FileOutputStream(outputFile)));
+        closeStreams = true;
     }
 
     /**
@@ -92,6 +95,7 @@ public class Archive {
         this.inputStream = Pack200UnpackerAdapter.newBoundedInputStream(inputStream);
         this.outputStream = outputStream;
         this.ownedInputStream = null;
+        this.closeStreams = false;
     }
 
     /**
@@ -166,15 +170,15 @@ public class Archive {
                 }
             }
         } finally {
-            if (ownedInputStream != null) {
+            if (closeStreams) {
                 try {
                     ownedInputStream.close();
                 } catch (final Exception e) {
                 }
-            }
-            try {
-                outputStream.close();
-            } catch (final Exception e) {
+                try {
+                    outputStream.close();
+                } catch (final Exception e) {
+                }
             }
             if (logFile != null) {
                 try {

@@ -74,6 +74,7 @@ public class ArchiveTest extends TestCase {
         out = new JarOutputStream(new FileOutputStream(file));
         Archive archive = new Archive(in, out);
         archive.unpack();
+        out.close();
         JarFile jarFile = new JarFile(file);
 
         File compareFile = new File(Archive.class.getResource(
@@ -229,6 +230,7 @@ public class ArchiveTest extends TestCase {
         Archive archive = new Archive(in, out);
         archive.setDeflateHint(true);
         archive.unpack();
+        out.close();
         JarFile jarFile = new JarFile(file);
         assertEquals(ZipEntry.DEFLATED, jarFile.getEntry("bin/test/org/apache/harmony/sql/tests/internal/rowset/CachedRowSetImplTest.class").getMethod());
         
@@ -240,6 +242,7 @@ public class ArchiveTest extends TestCase {
         archive = new Archive(in, out);
         archive.setDeflateHint(false);
         archive.unpack();
+        out.close();
         jarFile = new JarFile(file);
         assertEquals(ZipEntry.STORED, jarFile.getEntry("bin/test/org/apache/harmony/sql/tests/internal/rowset/CachedRowSetImplTest.class").getMethod());
         
