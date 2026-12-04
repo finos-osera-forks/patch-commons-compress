@@ -34,6 +34,7 @@ import org.apache.commons.compress.harmony.pack200.Pack200Adapter;
 import org.apache.commons.compress.harmony.pack200.Pack200Exception;
 import org.apache.commons.compress.java.util.jar.Pack200.Unpacker;
 import org.apache.commons.compress.utils.BoundedInputStream;
+import org.apache.commons.compress.utils.CloseShieldFilterInputStream;
 
 /**
  * This class provides the binding between the standard Pack200 interface and the internal interface for (un)packing. As
@@ -57,6 +58,10 @@ public class Pack200UnpackerAdapter extends Pack200Adapter implements Unpacker {
     static BoundedInputStream newBoundedInputStream(final InputStream inputStream) throws IOException {
         if (inputStream instanceof BoundedInputStream) {
             return (BoundedInputStream) inputStream;
+        }
+        if (inputStream instanceof CloseShieldFilterInputStream) {
+            // Don't unwrap to keep close shield.
+            return newUnboundedInputStream(inputStream);
         }
         if (inputStream instanceof FilterInputStream) {
             final InputStream unwrapped = unwrap((FilterInputStream) inputStream);

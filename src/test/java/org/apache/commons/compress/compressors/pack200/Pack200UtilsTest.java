@@ -18,7 +18,13 @@
  */
 package org.apache.commons.compress.compressors.pack200;
 
+import static org.junit.Assert.assertEquals;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -28,10 +34,78 @@ import org.apache.commons.compress.AbstractTestCase;
 import org.apache.commons.compress.archivers.ArchiveEntry;
 import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.ArchiveStreamFactory;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import org.apache.commons.compress.utils.CloseShieldFilterInputStream;
 import org.apache.commons.compress.utils.IOUtils;
 import org.junit.Test;
 
 public final class Pack200UtilsTest extends AbstractTestCase {
+
+    private long parseEntry(final InputStream is) throws IOException {
+        try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                Pack200CompressorInputStream p = new Pack200CompressorInputStream(is)) {
+            return IOUtils.copy(p, bos);
+        }
+    }
+
+    /**
+     * Tests https://issues.apache.org/jira/browse/COMPRESS-675
+     *
+     * Put 2 pack files inside an archive and then try to unpack them.
+     */
+    @Test
+    public void testCompress675() throws Exception {
+        final File pack = getFile("bla.pack");
+        final File[] tmp = createTempDirAndFile();
+        final File archiveFile = tmp[1];
+        try {
+            final long expectedCount;
+            try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    Pack200CompressorInputStream inputStream = new Pack200CompressorInputStream(new FileInputStream(pack))) {
+                IOUtils.copy(inputStream, bos);
+                expectedCount = bos.size() * 2;
+            }
+            try (OutputStream os = new FileOutputStream(archiveFile);
+                    TarArchiveOutputStream taos = new TarArchiveOutputStream(os)) {
+                final TarArchiveEntry ae = (TarArchiveEntry) taos.createArchiveEntry(pack, "./bla.pack");
+                taos.putArchiveEntry(ae);
+                try (FileInputStream in = new FileInputStream(pack)) {
+                    IOUtils.copy(in, taos);
+                }
+                taos.closeArchiveEntry();
+                final TarArchiveEntry ae2 = (TarArchiveEntry) taos.createArchiveEntry(pack, "./bla2.pack");
+                taos.putArchiveEntry(ae2);
+                try (FileInputStream in = new FileInputStream(pack)) {
+                    IOUtils.copy(in, taos);
+                }
+                taos.closeArchiveEntry();
+                taos.finish();
+                taos.flush();
+            }
+            try (InputStream is = new FileInputStream(archiveFile);
+                    TarArchiveInputStream in = new TarArchiveInputStream(is)) {
+                ArchiveEntry entry = in.getNextEntry();
+                int entries = 0;
+                long count = 0;
+                while (entry != null) {
+                    if (in.canReadEntryData(entry)) {
+                        @SuppressWarnings("resource")
+                        final CloseShieldFilterInputStream wrap = new CloseShieldFilterInputStream(in);
+                        count += parseEntry(wrap);
+                        entries++;
+                    }
+                    entry = in.getNextEntry();
+                }
+                assertEquals(2, entries);
+                assertEquals(expectedCount, count);
+            }
+        } finally {
+            archiveFile.delete();
+            tmp[0].delete();
+        }
+    }
 
     @Test
     public void testNormalize() throws Throwable {
