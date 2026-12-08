@@ -1,0 +1,22 @@
+# Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+schema: osera-patch-evidence/0.1.0
+producer: moderne
+release: 1.21.1-osera-00001
+baseline: v1.21+patch.baseline
+fixes:
+  - cve: CVE-2024-25710
+    upstream_fix_url: https://github.com/apache/commons-compress/commit/f64639c6c4e3fc47662c0b3f4572204a0bcf7c3d
+    advisory_url: https://nvd.nist.gov/vuln/detail/CVE-2024-25710
+    patch_commit_url: https://github.com/moderne-backpatch-alliance/backpatch-commons-compress/compare/fca30a5~1...e847a4c
+    basis: adapted
+    artifacts:
+      - org.apache.commons:commons-compress
+    note: New in this release; ported onto 1.21; fixed at 1.21.1-backpatch-00001 (backpatch-commons-compress@fca30a5..e847a4c).
+tests:
+  commit: 877d26c9dc695fad53b16a25550405d76f29d658
+  command: mvn -B -T1 -Dtest=!ZipFileTest#testSelfExtractingZipUsingUnzipsfx,!*IT -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false -Dmaven.test.failure.ignore=true clean test
+  runtime: openjdk version 1.8.0_382, Apache Maven 3.9.16
+  report: commons-compress-1.21.1-osera-00001-tests.zip
+  report_sha256: f974a9416ec22b8791aed758744e3975bfd36cb2544afc194fef08df86458ea6
+  result: pass
+  note: "1467 tests at the patch commit, 15 of them skipped by the suite, 0 failed, 0 errors. Left out of the run as accepted exceptions: org.apache.commons.compress.archivers.zip.ZipFileTest#testSelfExtractingZipUsingUnzipsfx (red at the baseline 1.21 too: the test runs a zip with /usr/bin/unzipsfx as preamble and macOS kills the modified, unsigned binary (exit 137); environmental, not the fix). Built and tested on Zulu 8.0.382 (Central's 1.21 jar names Build-Jdk 1.8.0_292)."
